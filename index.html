@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="theme-color" content="#8a4f2d" />
-  <title>Thai Vocabulary Trainer Ver12.4</title>
+  <title>Thai Vocabulary Trainer Ver12.5</title>
   <style>
     :root {
       --paper: #fffdf8;
@@ -1212,7 +1212,7 @@
     <section class="card">
       <div class="brand">
         <span aria-hidden="true">🇹🇭</span>
-        <h1>Thai Vocabulary Trainer <small>Ver12.4</small></h1>
+        <h1>Thai Vocabulary Trainer <small>Ver12.5</small></h1>
       </div>
 
       <div id="loadingScreen" class="center">
@@ -3605,7 +3605,14 @@ function openDifficultyScreen(mode) {
         const raw = localStorage.getItem(REVIEW_BOOK_STORAGE_KEY);
         if (!raw) return [];
         const parsed = JSON.parse(raw);
-        return Array.isArray(parsed) ? parsed : [];
+        if (!Array.isArray(parsed)) return [];
+        // 辞書で直した読みを、復習帳に保存済みの古い読みにも反映する（Ver12.5〜）。
+        const fixes = {"ร้านยา": ["ローンヤー", "ラーンヤー"]};
+        parsed.forEach(item => {
+          const fix = item && fixes[String(item.thai || "").trim()];
+          if (fix && item.reading === fix[0]) item.reading = fix[1];
+        });
+        return parsed;
       } catch (error) {
         console.warn("復習帳を読み込めませんでした。", error);
         return [];
