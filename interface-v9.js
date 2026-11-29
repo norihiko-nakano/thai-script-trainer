@@ -89,6 +89,7 @@
     ["#reviewDrillScreen .history-note.center", "Review up to three randomly chosen notebook words. After revealing the answer, Got it removes the word; Not yet keeps it. Both continue to the next word. Export your notebook to JSON before clearing important notes."],
     ["#reviewDrillBackButton", "← Back"],
     ["#reviewDrillRevealButton", "Reveal answer 🐼"],
+    ["#reviewDrillNoteWrap .review-drill-note-title", "✏️ Memory cue"],
     ["#reviewDrillKnownButton", "Got it! ⚡"],
     ["#reviewDrillUnknownButton", "Not yet ☁️"],
     ["#reviewDrillAgainButton", "Review 3 more words 🐼"],
@@ -274,7 +275,8 @@
       ["#answerInput", "Type Thai here"],
       ["#readingInput", "e.g. phan (or ? if unsure)"],
       ["#historySearchInput", "Search Thai words or answers"],
-      ["#reviewBookSearchInput", "Search words or notes"]
+      ["#reviewBookSearchInput", "Search words or notes"],
+      ["#reviewDrillNote", "Memory cue (e.g. a funny image that helps you remember)"]
     ];
     placeholders.forEach(([sel, en]) => {
       const el = $(sel);

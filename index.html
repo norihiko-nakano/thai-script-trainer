@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="theme-color" content="#8a4f2d" />
-  <title>Thai Vocabulary Trainer Ver12.3</title>
+  <title>Thai Vocabulary Trainer Ver12.4</title>
   <style>
     :root {
       --paper: #fffdf8;
@@ -752,6 +752,12 @@
       margin-top: 18px;
     }
 
+    .review-drill-note {max-width: 520px; margin: 10px auto 0; text-align: left;}
+    .review-drill-note label {display: block; margin-bottom: 4px; font-weight: 700; font-size: .9rem;}
+    .review-drill-note-status {margin-left: 6px; color: var(--success); font-size: .78rem; font-weight: 600;}
+    .review-drill-note textarea {width: 100%; box-sizing: border-box; padding: 9px 11px; border: 1px solid var(--border); border-radius: 10px; background: #fffdf9; font: inherit; resize: vertical;}
+    .review-drill-note textarea:focus {border-color: var(--primary); outline: none; box-shadow: 0 0 0 3px rgba(169, 87, 44, 0.12);}
+
     .review-drill-answer {
       max-width: 520px;
       margin: 16px auto 0;
@@ -1206,7 +1212,7 @@
     <section class="card">
       <div class="brand">
         <span aria-hidden="true">🇹🇭</span>
-        <h1>Thai Vocabulary Trainer <small>Ver12.3</small></h1>
+        <h1>Thai Vocabulary Trainer <small>Ver12.4</small></h1>
       </div>
 
       <div id="loadingScreen" class="center">
@@ -1520,6 +1526,10 @@
         <div id="reviewDrillQuestionArea" class="hidden">
           <p id="reviewDrillWord" class="prompt-word thai" lang="th"></p>
           <div id="reviewDrillAnswer" class="review-drill-answer hidden" role="status" aria-live="polite"></div>
+          <div id="reviewDrillNoteWrap" class="review-drill-note hidden">
+            <label for="reviewDrillNote"><span class="review-drill-note-title">✏️ 覚え方メモ</span> <span id="reviewDrillNoteStatus" class="review-drill-note-status"></span></label>
+            <textarea id="reviewDrillNote" rows="2" placeholder="覚え方メモ（例：ソムタンを修理する）"></textarea>
+          </div>
           <div class="actions">
             <button id="reviewDrillRevealButton" class="button primary" type="button">答えを見る🐼</button>
             <button id="reviewDrillKnownButton" class="button primary hidden" type="button">分かった( ＾∀＾)⚡️</button>
@@ -1784,6 +1794,8 @@ function renderStudySentence(container, question) {
 
     const HISTORY_STORAGE_KEY = "thaiVocabularyTrainerHistoryV1";
     const REVIEW_BOOK_STORAGE_KEY = "thaiVocabularyTrainerReviewBookV1";
+    // 覚え方メモの控え（タイ語ごと）。「分かった」で復習帳から消えても残り、また間違えて復習帳に戻ったときに復活する。
+    const MEMORY_NOTES_STORAGE_KEY = "thaiVocabularyTrainerMemoryNotesV12";
     const READING_MEMO_STORAGE_KEY = "thaiVocabularyTrainerReadingMemoV1";
 
     const READING_MEMO_SECTIONS = [
@@ -2675,6 +2687,7 @@ function renderStudySentence(container, question) {
         "openReviewBookButton", "reviewBookCount", "reviewBookScreen", "reviewBookBackButton",
         "openReviewDrillButton", "reviewDrillScreen", "reviewDrillBackButton", "reviewDrillStatus",
         "reviewDrillQuestionArea", "reviewDrillWord", "reviewDrillAnswer",
+        "reviewDrillNoteWrap", "reviewDrillNote", "reviewDrillNoteStatus",
         "reviewDrillRevealButton", "reviewDrillKnownButton", "reviewDrillUnknownButton", "reviewDrillDone",
         "reviewDrillDoneMessage", "reviewDrillAgainButton", "exportReviewBookButton",
         "reviewBookSearchInput", "clearReviewBookButton", "reviewBookSummary", "reviewBookList",
@@ -2722,6 +2735,7 @@ function renderStudySentence(container, question) {
       elements.exportReviewBookButton.addEventListener("click", exportReviewBookJson);
       elements.reviewDrillBackButton.addEventListener("click", showMenu);
       elements.reviewDrillRevealButton.addEventListener("click", revealReviewDrillAnswer);
+      elements.reviewDrillNote.addEventListener("input", saveReviewDrillNote);
       elements.reviewDrillKnownButton.addEventListener("click", () => judgeReviewDrillAnswer(true));
       elements.reviewDrillUnknownButton.addEventListener("click", () => judgeReviewDrillAnswer(false));
       elements.reviewDrillAgainButton.addEventListener("click", showReviewDrillScreen);
@@ -3390,6 +3404,9 @@ function openDifficultyScreen(mode) {
       elements.reviewDrillWord.textContent = word.thai;
       elements.reviewDrillAnswer.textContent = "";
       elements.reviewDrillAnswer.classList.add("hidden");
+      elements.reviewDrillNoteWrap.classList.add("hidden");
+      elements.reviewDrillNote.value = "";
+      elements.reviewDrillNoteStatus.textContent = "";
       elements.reviewDrillRevealButton.classList.remove("hidden");
       elements.reviewDrillKnownButton.classList.add("hidden");
       elements.reviewDrillUnknownButton.classList.add("hidden");
@@ -3403,13 +3420,46 @@ function openDifficultyScreen(mode) {
       state.reviewDrillRevealed = true;
       const lines = [`正解：${word.japanese}`];
       if (word.reading) lines.push(`読み：${word.reading}`);
-      if (word.note) lines.push(`覚え方メモ：${word.note}`);
       elements.reviewDrillAnswer.textContent = lines.join("\n");
       elements.reviewDrillAnswer.classList.remove("hidden");
+      // 覚え方メモは答えの下の入力欄に出す。書き換えると自動保存。
+      elements.reviewDrillNote.value = word.note || "";
+      elements.reviewDrillNoteWrap.classList.remove("hidden");
       elements.reviewDrillRevealButton.classList.add("hidden");
       elements.reviewDrillKnownButton.classList.remove("hidden");
       elements.reviewDrillUnknownButton.classList.remove("hidden");
       // 答えを見るだけでは削除しない。次の2択で卒業か保留を決める。
+    }
+
+    let reviewDrillNoteTimer = null;
+    function saveReviewDrillNote() {
+      const word = state.reviewDrillWords[state.reviewDrillIndex];
+      if (!word) return;
+      word.note = elements.reviewDrillNote.value;
+      word.updatedAt = new Date().toISOString();
+      saveReviewBook();
+      rememberMemoryNote(word.thai, word.note);
+      elements.reviewDrillNoteStatus.textContent = document.documentElement.lang === "en" ? "Saved ✓" : "保存 ✓";
+      if (reviewDrillNoteTimer) window.clearTimeout(reviewDrillNoteTimer);
+      reviewDrillNoteTimer = window.setTimeout(() => { elements.reviewDrillNoteStatus.textContent = ""; }, 900);
+    }
+
+    function loadMemoryNotes() {
+      try {
+        const data = JSON.parse(localStorage.getItem(MEMORY_NOTES_STORAGE_KEY) || "{}");
+        return data && typeof data === "object" && !Array.isArray(data) ? data : {};
+      } catch (_) {
+        return {};
+      }
+    }
+
+    function rememberMemoryNote(thai, note) {
+      const key = String(thai || "").trim();
+      if (!key) return;
+      const notes = loadMemoryNotes();
+      const text = String(note || "").trim();
+      if (text) notes[key] = text; else delete notes[key];
+      try { localStorage.setItem(MEMORY_NOTES_STORAGE_KEY, JSON.stringify(notes)); } catch (_) { /* ignore */ }
     }
 
     function judgeReviewDrillAnswer(understood) {
@@ -3619,7 +3669,7 @@ function addWrongWordToReviewBook(question) {
       japanese: japaneseDisplay(question) || question.japanese || "",
       reading: question.reading || "",
       difficulty: question.difficulty ?? state.difficulty,
-      note: "",
+      note: (typeof loadMemoryNotes === "function" && loadMemoryNotes()[String(question.thai || "").trim()]) || "",
       wrongCount: 1,
       firstAddedAt: now,
       lastWrongAt: now,
@@ -3720,6 +3770,7 @@ function addWrongWordToReviewBook(question) {
           target.note = input.value;
           target.updatedAt = new Date().toISOString();
           saveReviewBook();
+          rememberMemoryNote(target.thai, target.note);
           status.textContent = "保存 ✓";
           if (saveTimer) window.clearTimeout(saveTimer);
           saveTimer = window.setTimeout(() => {
@@ -4930,6 +4981,6 @@ function recordAnswer(question, userAnswer, isCorrect, readingAttempt = "") {
   <script src="chat-v10.js?v=12.0"></script>
   <script src="kentei4-v11.js?v=12.1"></script>
   <script src="import-v10.js?v=10.8"></script>
-  <script src="interface-v9.js?v=12.3"></script>
+  <script src="interface-v9.js?v=12.4"></script>
 </body>
 </html>
