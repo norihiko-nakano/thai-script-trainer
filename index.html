@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="theme-color" content="#8a4f2d" />
-  <title>Thai Vocabulary Trainer Ver12.2</title>
+  <title>Thai Vocabulary Trainer Ver12.3</title>
   <style>
     :root {
       --paper: #fffdf8;
@@ -1206,7 +1206,7 @@
     <section class="card">
       <div class="brand">
         <span aria-hidden="true">🇹🇭</span>
-        <h1>Thai Vocabulary Trainer <small>Ver12.2</small></h1>
+        <h1>Thai Vocabulary Trainer <small>Ver12.3</small></h1>
       </div>
 
       <div id="loadingScreen" class="center">
@@ -1245,6 +1245,12 @@
             <span class="mode-title">長文読解（冬眠中🐻🧊🗿）</span>
             <span class="mode-description">休止中 🧊🗿</span>
           </button>
+
+          <button id="openReviewDrillButton" class="mode-button" type="button">
+            <span class="mode-icon" aria-hidden="true">🐼</span>
+            <span class="mode-title">復習φ(`･ω･´ )ドリル🐼</span>
+            <span class="mode-description">復習帳の単語を3つずつ復習。覚えた単語は卒業</span>
+          </button>
         </div>
 
         <p id="dataSummary" class="muted"></p>
@@ -1272,7 +1278,6 @@
             <h3>復習帳φ(`･ω･´ )🍣</h3>
             <div class="review-book-launch-row">
               <button id="openReviewBookButton" class="small-button" type="button">復習帳を開く</button>
-              <button id="openReviewDrillButton" class="small-button" type="button">復習φ(`･ω･´ )ドリル🐼</button>
               <button id="exportReviewBookButton" class="small-button" type="button">復習帳をJSON保存🐍</button>
               <span id="reviewBookCount" class="review-book-count">0語</span>
             </div>
@@ -4925,6 +4930,6 @@ function recordAnswer(question, userAnswer, isCorrect, readingAttempt = "") {
   <script src="chat-v10.js?v=12.0"></script>
   <script src="kentei4-v11.js?v=12.1"></script>
   <script src="import-v10.js?v=10.8"></script>
-  <script src="interface-v9.js?v=11.8"></script>
+  <script src="interface-v9.js?v=12.3"></script>
 </body>
 </html>
