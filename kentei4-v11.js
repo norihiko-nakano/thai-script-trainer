@@ -12,7 +12,7 @@
   const DATA_URL = "kentei4_questions.json?v=11.6";
   const STATS_KEY = "thaiTrainerKentei4V11";
   const SETTINGS_KEY = "thaiTrainerKentei4SettingsV11";
-  const MEMO_KEY = "thaiTrainerKentei4MemoV11"; // { thaiWord: "kao" } — the learner's own romanization notes
+  const MEMO_KEY = "thaiTrainerKentei4MemoV11"; // old saved romanization memos; no longer used, removed on load
   const SECONDS_PER_QUESTION = 40;
   const SECTIONS = [
     { key: "vocab", title: "大問1 語彙の穴埋め", icon: "🐟" },
@@ -130,34 +130,26 @@
   // ---------- 単語ごとの読みメモ ----------
   // The sentence is split into dictionary words; under each word the learner jots a romanization
   // (e.g. "kao ma na"). Not graded. After answering, the dictionary reading appears under the memo.
-  function memos() {
-    const m = readJson(MEMO_KEY, {});
-    return m && typeof m === "object" && !Array.isArray(m) ? m : {};
-  }
-  function saveMemo(thai, text) {
-    const m = memos();
-    if (text.trim()) m[thai] = text.trim(); else delete m[thai];
-    writeJson(MEMO_KEY, m);
-  }
+  // Every question starts with empty boxes: earlier memos are not saved or shown again (Ver12.1),
+  // so old answers do not leak into the next question. Old saved memos are removed once.
+  try { localStorage.removeItem(MEMO_KEY); } catch (_) { /* ignore */ }
   // plain = true for answer options: the Thai word is plain text (tapping it picks the option),
   // only the memo box below it takes input.
   function wordBoxes(text, plain = false) {
     const api = window.__tvtChat;
     if (!api || typeof api.tokenize !== "function") return esc(text);
-    const saved = memos();
     return api.tokenize(text).map(t => {
       if (!t.thai) {
         const plain = t.text.trim();
         return plain ? `<span class="k4-w-sep">${esc(plain)}</span>` : "";
       }
       const reading = t.info?.reading || "";
-      const prev = saved[t.text] || "";
       const head = plain
         ? `<span class="k4-w-th k4-w-plain" lang="th">${esc(t.text)}</span>`
         : `<button type="button" class="k4-w-th" lang="th" data-tok="${k4.tokens.push(t) - 1}" title="タップで読み→もう一度で意味">${esc(t.text)}</button>`;
       return `<span class="k4-w">${head}` +
         `<input class="k4-memo" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" lang="en" ` +
-        `data-thai="${esc(t.text)}" placeholder="${esc(prev || "読み")}" title="${prev ? `前回のメモ：${esc(prev)}` : "読みをアルファベットでメモ（採点なし）"}" ` +
+        `data-thai="${esc(t.text)}" placeholder="読み" title="読みをアルファベットでメモ（採点なし）" ` +
         `size="${Math.max(3, Math.min(12, t.text.length + 1))}">` +
         `<small class="k4-w-rd">${esc(reading || "（辞書に読みなし）")}</small></span>`;
     }).join("");
@@ -711,9 +703,6 @@
       const b = event.target.closest && event.target.closest(".k4-w-th");
       if (b) tapWord(b);
     });
-    ["k4Prompt", "k4Options"].forEach(id => q(id).addEventListener("input", event => {
-      if (event.target.classList.contains("k4-memo")) saveMemo(event.target.dataset.thai, event.target.value);
-    }));
     q("k4Next").addEventListener("click", next);
     q("k4OrderCheck").addEventListener("click", checkOrder);
     q("k4OrderUndo").addEventListener("click", () => {
