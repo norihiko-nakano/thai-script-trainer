@@ -139,7 +139,9 @@
     if (text.trim()) m[thai] = text.trim(); else delete m[thai];
     writeJson(MEMO_KEY, m);
   }
-  function wordBoxes(text) {
+  // plain = true for answer options: the Thai word is plain text (tapping it picks the option),
+  // only the memo box below it takes input.
+  function wordBoxes(text, plain = false) {
     const api = window.__tvtChat;
     if (!api || typeof api.tokenize !== "function") return esc(text);
     const saved = memos();
@@ -150,8 +152,10 @@
       }
       const reading = t.info?.reading || "";
       const prev = saved[t.text] || "";
-      const idx = k4.tokens.push(t) - 1;
-      return `<span class="k4-w"><button type="button" class="k4-w-th" lang="th" data-tok="${idx}" title="タップで読み→もう一度で意味">${esc(t.text)}</button>` +
+      const head = plain
+        ? `<span class="k4-w-th k4-w-plain" lang="th">${esc(t.text)}</span>`
+        : `<button type="button" class="k4-w-th" lang="th" data-tok="${k4.tokens.push(t) - 1}" title="タップで読み→もう一度で意味">${esc(t.text)}</button>`;
+      return `<span class="k4-w">${head}` +
         `<input class="k4-memo" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" lang="en" ` +
         `data-thai="${esc(t.text)}" placeholder="${esc(prev || "読み")}" title="${prev ? `前回のメモ：${esc(prev)}` : "読みをアルファベットでメモ（採点なし）"}" ` +
         `size="${Math.max(3, Math.min(12, t.text.length + 1))}">` +
@@ -240,16 +244,36 @@
     q("k4Next").textContent = k4.index + 1 < k4.items.length ? "次の問題へ →" : "結果を見る 🏁";
     const box = q("k4Options");
     box.replaceChildren();
+    box.classList.remove("k4-revealed");
     q("k4OrderTools").classList.toggle("hidden", item.kind !== "order");
     document.querySelectorAll(".k4-order-only").forEach(b => b.classList.toggle("hidden", item.kind !== "order"));
     if (item.kind === "choice") {
       item.options.forEach((text, i) => {
-        const b = document.createElement("button");
-        b.type = "button";
-        b.className = "k4-option";
-        if (item.section !== "word") b.lang = "th";
-        b.innerHTML = `<span class="k4-num">${i + 1}</span><span>${esc(text)}</span>`;
-        b.addEventListener("click", () => answerChoice(i));
+        if (item.section === "word") {
+          const b = document.createElement("button");
+          b.type = "button";
+          b.className = "k4-option";
+          b.innerHTML = `<span class="k4-num">${i + 1}</span><span>${esc(text)}</span>`;
+          b.addEventListener("click", () => answerChoice(i));
+          box.append(b);
+          return;
+        }
+        // Thai options: each word gets a romanization memo box, like the question sentence.
+        const b = document.createElement("div");
+        b.className = "k4-option k4-option-thai";
+        b.tabIndex = 0;
+        b.setAttribute("role", "button");
+        b.innerHTML = `<span class="k4-num">${i + 1}</span><span class="k4-words k4-opt-words">${wordBoxes(text, true)}</span>`;
+        b.addEventListener("click", event => {
+          if (event.target.closest && event.target.closest(".k4-memo")) return;
+          answerChoice(i);
+        });
+        b.addEventListener("keydown", event => {
+          if (event.target !== b || (event.key !== "Enter" && event.key !== " ")) return;
+          event.preventDefault();
+          event.stopPropagation();
+          answerChoice(i);
+        });
         box.append(b);
       });
     } else {
@@ -302,7 +326,8 @@
         <p>${esc(s.japanese)}</p><p class="muted">💡 ${esc(s.explain)}</p>`;
     }
     q("k4Prompt").classList.add("k4-revealed");
-    q("k4Prompt").querySelectorAll(".k4-memo").forEach(i => { i.readOnly = true; });
+    q("k4Options").classList.add("k4-revealed");
+    document.querySelectorAll("#k4Prompt .k4-memo, #k4Options .k4-memo").forEach(i => { i.readOnly = true; });
     const fb = q("k4Feedback");
     fb.className = `k4-feedback ${ok ? "ok" : "ng"}`;
     fb.innerHTML = `<strong>${ok ? "⭕ 正解！ (σﾟ∀ﾟ)σ" : `❌ 残念… (´・ω・｀)${userText ? `　あなたの答え：<span lang="th">${esc(userText)}</span>` : ""}`}</strong>${body}${item.section === "word" ? "" : readingChips(correctThai(item))}`;
@@ -326,7 +351,9 @@
     k4.answered = true;
     const ok = i === item.answer;
     [...q("k4Options").children].forEach((b, j) => {
-      b.disabled = true;
+      if (b.tagName === "BUTTON") b.disabled = true;
+      b.classList.add("done");
+      b.removeAttribute("tabindex");
       b.classList.toggle("right", j === item.answer);
       b.classList.toggle("wrong", j === i && !ok);
     });
@@ -546,7 +573,15 @@
     .k4-revealed .k4-memo{background:#f6f1ea}
     .k4-options{display:grid;gap:8px;margin:12px 0}
     .k4-option{display:flex;gap:10px;align-items:center;text-align:left;font:1.15rem/1.5 Tahoma,"Noto Sans Thai",sans-serif;padding:12px 14px;border-radius:14px;border:1px solid var(--border);background:#fff;cursor:pointer}
-    .k4-option:not(:disabled):hover{border-color:#c98d5c;background:#fffaf3}
+    .k4-option-thai{align-items:flex-start;padding:10px 12px}
+    .k4-option-thai .k4-num{margin-top:8px}
+    .k4-opt-words{margin:0;gap:4px 6px}
+    .k4-opt-words .k4-w{border:0;background:none;padding:2px 1px}
+    .k4-w-plain{font-size:1.6rem;border-bottom:0;cursor:pointer;padding:0 2px}
+    .k4-opt-words .k4-w-sep{font-size:1.6rem}
+    .k4-option.done{cursor:default}
+    .k4-option:focus-visible{outline:3px solid #e0a46f;outline-offset:2px}
+    .k4-option:not(:disabled):not(.done):hover{border-color:#c98d5c;background:#fffaf3}
     .k4-option.right{border-color:var(--success);background:var(--success-bg)}
     .k4-option.wrong{border-color:var(--danger);background:var(--danger-bg)}
     .k4-num{flex:0 0 28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--secondary);font:700 .9rem/1 sans-serif}
@@ -676,9 +711,9 @@
       const b = event.target.closest && event.target.closest(".k4-w-th");
       if (b) tapWord(b);
     });
-    q("k4Prompt").addEventListener("input", event => {
+    ["k4Prompt", "k4Options"].forEach(id => q(id).addEventListener("input", event => {
       if (event.target.classList.contains("k4-memo")) saveMemo(event.target.dataset.thai, event.target.value);
-    });
+    }));
     q("k4Next").addEventListener("click", next);
     q("k4OrderCheck").addEventListener("click", checkOrder);
     q("k4OrderUndo").addEventListener("click", () => {
@@ -697,7 +732,7 @@
       if (event.target && event.target.classList && event.target.classList.contains("k4-memo")) {
         if (event.key === "Enter" && !event.isComposing) {
           event.preventDefault();
-          const boxes = [...q("k4Prompt").querySelectorAll(".k4-memo")];
+          const boxes = [...document.querySelectorAll("#k4Prompt .k4-memo, #k4Options .k4-memo")];
           const nextBox = boxes[boxes.indexOf(event.target) + 1];
           if (nextBox && !k4.answered) nextBox.focus(); else event.target.blur();
         }
