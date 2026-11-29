@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="theme-color" content="#8a4f2d" />
-  <title>Thai Vocabulary Trainer Ver11.7</title>
+  <title>Thai Vocabulary Trainer Ver11.8</title>
   <style>
     :root {
       --paper: #fffdf8;
@@ -1047,6 +1047,23 @@
       margin-top: 18px;
     }
 
+    .reading-rule-card {margin-top: 6px; padding: 14px 15px; border: 1px solid var(--border); border-radius: 14px; background: white; text-align: left; line-height: 1.7;}
+    .reading-rule-card h3 {margin: 0 0 10px; font-size: 1.05rem; color: var(--primary);}
+    .reading-rule-card h4 {margin: 18px 0 6px; font-size: .98rem;}
+    .reading-rule-card .thai {font-family: "Noto Sans Thai", Tahoma, sans-serif; font-weight: 700;}
+    .reading-rule-question {padding: 8px 11px; border-radius: 10px; background: #fffaf3;}
+    .reading-rule-parts {display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 6px 0;}
+    .reading-rule-parts div {display: flex; flex-direction: column; align-items: center; padding: 8px 4px; border: 1px solid var(--border); border-radius: 10px; background: #fffaf3;}
+    .reading-rule-parts .thai {font-size: 1.6rem; line-height: 1.3;}
+    .reading-rule-parts small {color: var(--muted);}
+    .reading-rule-table-wrap {overflow-x: auto; border: 1px solid var(--border); border-radius: 12px;}
+    .reading-rule-table {width: 100%; border-collapse: collapse; font-size: .9rem;}
+    .reading-rule-table th {background: #f6eee5; color: var(--muted); font-size: .76rem; text-align: left;}
+    .reading-rule-table th, .reading-rule-table td {padding: 6px 9px; border-bottom: 1px solid #eee3d7; white-space: nowrap;}
+    .reading-rule-table tr:last-child td {border-bottom: 0;}
+    .reading-rule-table td.thai {font-size: 1.2rem;}
+    .reading-rule-key {padding: 9px 12px; border-left: 4px solid var(--primary); border-radius: 8px; background: #fff4e6;}
+
     .error-box {
       padding: 18px;
       border: 1px solid #efc3be;
@@ -1189,7 +1206,7 @@
     <section class="card">
       <div class="brand">
         <span aria-hidden="true">🇹🇭</span>
-        <h1>Thai Vocabulary Trainer <small>Ver11.7</small></h1>
+        <h1>Thai Vocabulary Trainer <small>Ver11.8</small></h1>
       </div>
 
       <div id="loadingScreen" class="center">
@@ -1264,6 +1281,7 @@
               <h3>読み方メモ📕🐨</h3>
               <div class="review-book-launch-row">
                 <button id="openReadingMemoButton" class="small-button" type="button">読み方メモを開く</button>
+                <button id="openReadingRulesButton" class="small-button" type="button">読み方ルール🦘</button>
               </div>
               <p class="history-note">子音44文字・母音32形・上/下の記号・末子音・タイ数字まで確認できる自分用カンペです。</p>
             </div>
@@ -1507,6 +1525,80 @@
           <p id="reviewDrillDoneMessage"></p>
           <button id="reviewDrillAgainButton" class="button secondary" type="button">さらに3語復習🐼</button>
         </div>
+      </div>
+
+      <div id="readingRulesScreen" class="hidden">
+        <div class="history-page-header">
+          <button id="readingRulesBackButton" class="icon-button" type="button" aria-label="メニューへ戻る">← 戻る</button>
+          <h2>読み方ルール🦘</h2>
+          <span aria-hidden="true" style="width: 58px;"></span>
+        </div>
+
+        <p class="reading-memo-intro">チャッピー先生に教わった、タイ文字の読み方のルールをまとめたメモですぞ(｀･∀･´)☝️</p>
+
+        <section class="reading-rule-card" id="rule-hidden-o">
+          <h3>ルール1：母音記号がないときは「短い o」を補う 🔓</h3>
+          <p class="reading-rule-question">Q. <span class="thai" lang="th">พบ</span>（会う・見つける）が pep じゃなくて pop と読む理由は？( ˘•ω•˘ )?</p>
+          <p>A. タイ語の<strong>母音が省略されるルール</strong>によるものじゃな (｀･∀･´)☝️　<span class="thai" lang="th">พบ</span> = <strong>phóp</strong>（ポップ）</p>
+
+          <h4>① 母音はどこにあるのか？</h4>
+          <div class="reading-rule-parts">
+            <div><span class="thai" lang="th">พ</span><b>PH</b><small>頭子音</small></div>
+            <div><span class="thai" lang="th">โ-ะ</span><b>O</b><small>省略された母音</small></div>
+            <div><span class="thai" lang="th">บ</span><b>P</b><small>末子音</small></div>
+          </div>
+          <p class="center"><strong>PH ＋ O ＋ P</strong></p>
+          <p>短母音 <span class="thai" lang="th">โ-ะ</span>（o）は、末子音が付くと母音記号が完全に消えます。これを<strong>母音の省略（<span class="thai" lang="th">สระลดรูป</span>）</strong>といいます。</p>
+
+          <h4>② 同じルールの単語</h4>
+          <div class="reading-rule-table-wrap"><table class="reading-rule-table">
+            <thead><tr><th>タイ語</th><th>分解</th><th>読み方</th><th>意味</th></tr></thead>
+            <tbody>
+              <tr><td class="thai" lang="th">พบ</td><td>ph + o + p</td><td>ポップ</td><td>会う</td></tr>
+              <tr><td class="thai" lang="th">กบ</td><td>k + o + p</td><td>コップ</td><td>カエル 🐸</td></tr>
+              <tr><td class="thai" lang="th">นก</td><td>n + o + k</td><td>ノック</td><td>鳥 🐦</td></tr>
+              <tr><td class="thai" lang="th">มด</td><td>m + o + t</td><td>モット</td><td>アリ 🐜</td></tr>
+              <tr><td class="thai" lang="th">รถ</td><td>r + o + t</td><td>ロット</td><td>車 🚗</td></tr>
+              <tr><td class="thai" lang="th">คน</td><td>kh + o + n</td><td>コン</td><td>人</td></tr>
+              <tr><td class="thai" lang="th">ผม</td><td>ph + o + m</td><td>ポム</td><td>私・髪</td></tr>
+              <tr><td class="thai" lang="th">จบ</td><td>ch + o + p</td><td>ジョップ</td><td>終わる</td></tr>
+            </tbody>
+          </table></div>
+          <p>全部同じルールですぞ。</p>
+
+          <h4>③ なぜ e ではないのか？</h4>
+          <p>短母音の e と o では、末子音が付いたときの変化が違います。</p>
+          <ul>
+            <li><span class="thai" lang="th">โ-ะ</span>（短母音 o）→ <strong>消える</strong>　例：<span class="thai" lang="th">นก</span>（ノック）</li>
+            <li><span class="thai" lang="th">เ-ะ</span>（短母音 e）→ <span class="thai" lang="th">เ-็</span> になる　例：<span class="thai" lang="th">เด็ก</span>（デック）</li>
+          </ul>
+          <p class="reading-rule-key">💡 頭子音＋末子音で母音記号がない単音節の単語は、原則として<strong>短母音 o</strong> を補う。</p>
+          <p>適当に母音を選んでいるわけではないのです。タイ語は母音が透明化する言語なんですな (・´ｪ`・) 🐙</p>
+
+          <h4>④ 長い oo は省略されない</h4>
+          <p>つまり小文字の o は省略されるんじゃな⊂((・x・))⊃ → そうじゃ！ 短母音の o（<span class="thai" lang="th">โ-ะ</span>）は末子音が付くと省略されるが、長母音の oo（<span class="thai" lang="th">โ-</span>）は省略されません。</p>
+          <div class="reading-rule-table-wrap"><table class="reading-rule-table">
+            <thead><tr><th>母音</th><th>末子音なし</th><th>末子音あり</th></tr></thead>
+            <tbody>
+              <tr><td>短母音 o</td><td><span class="thai" lang="th">โกะ</span>（ko）</td><td><span class="thai" lang="th">กบ</span>（kop）🐸</td></tr>
+              <tr><td>長母音 oo</td><td><span class="thai" lang="th">โก</span>（koo）</td><td><span class="thai" lang="th">โกบ</span>（koop）※</td></tr>
+            </tbody>
+          </table></div>
+          <p class="history-note">※ <span class="thai" lang="th">โกบ</span> は規則説明用の綴りです。</p>
+
+          <h4>🐙 覚えておくべき短母音の変化</h4>
+          <div class="reading-rule-table-wrap"><table class="reading-rule-table">
+            <thead><tr><th>短母音</th><th>末子音が付くと</th><th>例</th></tr></thead>
+            <tbody>
+              <tr><td><span class="thai" lang="th">-ะ</span>（a）</td><td><span class="thai" lang="th">-ั</span> に変化</td><td><span class="thai" lang="th">กัด</span>（噛む）</td></tr>
+              <tr><td><span class="thai" lang="th">เ-ะ</span>（e）</td><td><span class="thai" lang="th">เ-็</span> に変化</td><td><span class="thai" lang="th">เด็ก</span>（子供）</td></tr>
+              <tr><td><span class="thai" lang="th">แ-ะ</span>（ɛ）</td><td><span class="thai" lang="th">แ-็</span> に変化</td><td><span class="thai" lang="th">แข็ง</span>（硬い）</td></tr>
+              <tr><td><span class="thai" lang="th">โ-ะ</span>（o）</td><td><strong>完全に消える</strong></td><td><span class="thai" lang="th">พบ</span>（会う）</td></tr>
+            </tbody>
+          </table></div>
+          <p class="reading-rule-key">💡 母音記号のない単音節の単語を見つけたら、まず短母音の o を疑えばよいのじゃ。</p>
+          <p>タイ語の解読ルールが一つ解放されましたな (｀･∀･´)🔓</p>
+        </section>
       </div>
 
       <div id="readingMemoScreen" class="hidden">
@@ -2582,7 +2674,8 @@ function renderStudySentence(container, question) {
         "reviewDrillDoneMessage", "reviewDrillAgainButton", "exportReviewBookButton",
         "reviewBookSearchInput", "clearReviewBookButton", "reviewBookSummary", "reviewBookList",
         "openReadingMemoButton", "readingMemoScreen", "readingMemoBackButton",
-        "readingMemoContent", "clearReadingMemoButton"
+        "readingMemoContent", "clearReadingMemoButton",
+        "openReadingRulesButton", "readingRulesScreen", "readingRulesBackButton"
       ].forEach(id => { elements[id] = document.getElementById(id); });
 
       document.querySelectorAll("[data-mode]").forEach(button => {
@@ -2632,6 +2725,8 @@ function renderStudySentence(container, question) {
       elements.clearReviewBookButton.addEventListener("click", clearReviewBook);
       elements.openReadingMemoButton.addEventListener("click", showReadingMemoScreen);
       elements.readingMemoBackButton.addEventListener("click", showMenu);
+      elements.openReadingRulesButton.addEventListener("click", () => { showScreen("readingRules"); window.scrollTo(0, 0); });
+      elements.readingRulesBackButton.addEventListener("click", showMenu);
       elements.clearReadingMemoButton.addEventListener("click", clearReadingMemoNotes);
       elements.answerInput.addEventListener("keydown", event => {
         if (event.key === "Enter" && !state.answered) {
@@ -3189,6 +3284,7 @@ function updateCompositionSummary() {
         reviewBook: elements.reviewBookScreen,
         reviewDrill: elements.reviewDrillScreen,
         readingMemo: elements.readingMemoScreen,
+        readingRules: elements.readingRulesScreen,
         quiz: elements.quizScreen,
         result: elements.resultScreen
       };
@@ -4829,6 +4925,6 @@ function recordAnswer(question, userAnswer, isCorrect, readingAttempt = "") {
   <script src="chat-v10.js?v=10.9"></script>
   <script src="kentei4-v11.js?v=11.6"></script>
   <script src="import-v10.js?v=10.8"></script>
-  <script src="interface-v9.js?v=11.7"></script>
+  <script src="interface-v9.js?v=11.8"></script>
 </body>
 </html>
