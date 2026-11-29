@@ -1,4 +1,4 @@
-// Thai Vocabulary Trainer Ver10.7 — 会話 (conversation) Edge Function
+// Thai Vocabulary Trainer Ver12.0 — 会話 (conversation) Edge Function
 //
 // Browser (GitHub Pages) -> this function -> OpenAI. The OpenAI key never reaches the browser.
 //
@@ -313,6 +313,11 @@ Deno.serve(async (req) => {
     .slice(0, 40)
     .map((w: any) => ({ thai: w.thai.trim(), japanese: typeof w.japanese === "string" ? w.japanese.slice(0, 40) : "" }));
   const reviewThai = reviewWords.map((w: any) => w.thai);
+  // The app sends unused words first, so the first words are this turn's targets.
+  // A long list alone was too easy to ignore (especially at Level 1), so Mali gets 1–2 concrete words.
+  const saidText = messages.filter((m) => m.role === "assistant").map((m) => m.content).join(" ");
+  const freshReview = reviewWords.filter((w: any) => !saidText.includes(w.thai));
+  const targets = (freshReview.length ? freshReview : reviewWords).slice(0, 2);
   const learnerName = cleanLearnerName(body?.learner_name);
   const allowed = new Set<string>([...vocab, ...BASIC_WORDS, ...profileWords, ...reviewThai, learnerName]);
   let maxLen = Math.max(1, ...[...allowed].map((w) => w.length));
@@ -332,7 +337,8 @@ Allowed words: ${[...new Set([...vocab, ...BASIC_WORDS, ...profileWords, ...revi
     reviewWords.length
       ? `REVIEW MODE (very important): the learner wants to practise these words (listed with their meaning; the first ones have not been used yet in this chat):
 ${reviewWords.map((w: any) => `${w.thai} = ${w.japanese}`).join("\n")}
-In every reply, starting with your very first greeting, naturally use at least ONE of these words (prefer one that has not been used yet), and make at least one of the 3 choices use a review word too. Build the conversation around them so the learner hears and answers with them.`
+In every reply, starting with your very first greeting, naturally use at least ONE of these words (prefer one that has not been used yet), and make at least one of the 3 choices use a review word too. Build the conversation around them so the learner hears and answers with them.
+TARGET FOR THIS REPLY (must do): your Thai reply must contain the exact word ${targets.map((w: any) => `"${w.thai}" (${w.japanese})`).join(" or ")}, written exactly like that. Turn the conversation toward it (for example ask the learner about it). This rule is more important than the reply-length rule: in review mode a reply may be up to about 5 words so the target word fits.`
       : "",
     `The learner's name is ${learnerName} (exactly this Thai spelling; the learner typed it, or it is the default). When you ask his name, call him by it, or when a choice introduces him, use exactly this name, for example "ผมชื่อ${learnerName}ครับ". Never give the learner any other name, and do not invent other Thai names.`,
     `Keep the conversation moving (very important): never repeat a line you already said, and never answer a greeting with the same greeting again. After greeting, move to a new simple topic each turn, for example: name -> how are you -> where are you from -> what do you like -> food -> coffee -> today. React to what the learner said, then ask one new thing.`,
@@ -375,7 +381,8 @@ In every reply, starting with your very first greeting, naturally use at least O
   const problemsOf = (r: any) => {
     const outside = replyOutsideWords(r, allowed, maxLen);
     const repeated = saidBefore.has(normaliseThai(r?.thai));
-    return { outside, repeated, score: outside.length + (repeated ? 5 : 0) };
+    const missedTarget = targets.length > 0 && !targets.some((w: any) => String(r?.thai ?? "").includes(w.thai));
+    return { outside, repeated, missedTarget, score: outside.length + (repeated ? 5 : 0) + (missedTarget ? 3 : 0) };
   };
 
   let result = await ask("");
@@ -392,6 +399,9 @@ In every reply, starting with your very first greeting, naturally use at least O
     }
     if (problems.repeated) {
       notes.push(`Your previous draft "${reply.thai}" repeats something you already said. Say something new that moves the conversation forward.`);
+    }
+    if (problems.missedTarget) {
+      notes.push(`Your previous draft did not use the review word. Your Thai reply MUST contain ${targets.map((w: any) => `"${w.thai}"`).join(" or ")}.`);
     }
     const retry = await ask(`${notes.join("\n")}\nWrite a new reply and new choices.`);
     if (retry.reply) {

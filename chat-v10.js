@@ -244,9 +244,18 @@
     const [, m, d] = day.split("-");
     return `${Number(m)}/${Number(d)}`;
   }
-  // Last study day's words first, then the review book, without duplicates.
+  // Review-book words first (shuffled, so each chat starts from different words),
+  // then the last study day's words, without duplicates. Mali targets the first unused ones.
+  function shuffled(list) {
+    const copy = [...list];
+    for (let i = copy.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [copy[i], copy[j]] = [copy[j], copy[i]];
+    }
+    return copy;
+  }
   function collectReviewWords() {
-    return uniqueWords([...lastDayWords().words, ...reviewBookWords()]).slice(0, REVIEW_MAX_WORDS);
+    return uniqueWords([...shuffled(reviewBookWords()), ...lastDayWords().words]).slice(0, REVIEW_MAX_WORDS);
   }
 
   // Words Mali has already said in this chat.
@@ -897,8 +906,8 @@
     const book = reviewBookWords();
     const words = collectReviewWords();
     const parts = [];
-    if (last.words.length) parts.push(`${dayLabel(last.day)}の単語${last.words.length}語`);
     if (book.length) parts.push(`復習帳${book.length}語`);
+    if (last.words.length) parts.push(`${dayLabel(last.day)}の単語${last.words.length}語`);
     const button = q("chatReviewStart");
     button.disabled = words.length === 0;
     q("chatReviewInfo").textContent = words.length
