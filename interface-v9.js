@@ -13,6 +13,14 @@
     ['[data-mode="writing"] .mode-description', "See a Japanese clue, then type Thai using the on-screen keyboard."],
     ['[data-mode="choice"] .mode-title', "Read Thai 🐨"],
     ['[data-mode="choice"] .mode-description', "Read Thai words and select their Japanese meanings. Includes news and sentences."],
+    ['[data-mode="speaking"] .mode-title', "Speak Thai 🦜"],
+    ['[data-mode="speaking"] .mode-description', "Read short sentences aloud using words you have learned, then say them again with small changes."],
+    ['[data-mode="chat"] .mode-title', "Chat with Mali 💬🌺"],
+    ['[data-mode="chat"] .mode-description', "Text-chat in Thai with Mali, an AI Thai conversation partner."],
+    ['[data-mode="kentei4"] .mode-title', "Thai Proficiency Test · Grade 4 📝🦏"],
+    ['[data-mode="kentei4"] .mode-description', "Practice in the format of Japan\u2019s Thai Language Proficiency Test (Grade 4). No reading aids; optional timed exam mode."],
+    ["#menuScreen .review-book-launch > h3", "Review notebook 🍣"],
+    ["#menuScreen .reading-memo-launch > h3", "Thai reading guide 📕🐨"],
     ['[data-mode="longreading"] .mode-title', "News Reading (Hibernating 🐻🧊🗿)"],
     ['[data-mode="longreading"] .mode-description', "Paused 🧊🗿"],
     ["#historyHeading", "📊 Your learning progress"],
@@ -179,6 +187,19 @@
       if (!english && /^さらに50件表示$/.test(current)) english = "Show 50 more";
       if (!english && /^(\d+)件を表示対象にしています（全(\d+)件）$/.test(current))
         english = current.replace(/^(\d+)件を表示対象にしています（全(\d+)件）$/, "Showing $1 of $2 records");
+      if (!english && /^単語データ：/.test(current)) {
+        english = current
+          .replace("単語データ：", "Word data: ")
+          .replace("Supabase辞書＋同梱Level割当", "Supabase dictionary + bundled level assignments")
+          .replace("同梱辞書（オフライン）", "bundled dictionary (offline)")
+          .replace("同梱辞書", "bundled dictionary")
+          .replace(/(\d+)語/g, "$1 words").replace(/長文(\d+)/g, "Long reading $1").replace(/ ／ /g, " · ");
+      }
+      if (!english && /^毎週日曜日に更新予定。/.test(current)) {
+        english = current.replace(/^毎週日曜日に更新予定。記事の日付は各問題で確認できます。現在：(\d+)短文 ／ 長文読解は休止中 🧊 ／ 最終生成 (.*)$/,
+          (_, n, when) => `Updated every Sunday. Each question shows its article date. Now: ${n} short news items · Long reading paused 🧊 · Last generated ${when === "未更新" ? "not yet" : when}`);
+        if (english === current) english = "";
+      }
       if (!english) return;
       translated.set(element, {ja:current, en:english});
       if (current !== english) element.textContent = english;
@@ -188,6 +209,23 @@
     } else {
       translated.delete(element);
     }
+  }
+  // Menu notes that contain child elements: swap only their own text nodes so live counters stay intact.
+  function setTextNode(node, english) {
+    if (!node || node.nodeType !== 3) return;
+    if (node.__ja === undefined) node.__ja = node.textContent;
+    const wanted = isEnglish() ? english : node.__ja;
+    if (node.textContent !== wanted) node.textContent = wanted;
+  }
+  function menuNotes() {
+    const notes = document.querySelectorAll("#menuScreen .history-card > p.history-note");
+    const weak = notes[0];
+    if (weak) {
+      const strong = weak.querySelector("strong");
+      if (strong) setTextNode(strong.firstChild, "🐙 Focus words: ");
+      if (strong) setTextNode(strong.nextSibling, " Words missed 3+ times whose latest answer was also wrong are asked first in vocabulary questions (most-missed first). A correct answer graduates the word; a new mistake brings it back.");
+    }
+    if (notes[1]) setFixed(notes[1], "History is saved only in this browser. It is not shared with other devices or browsers.");
   }
   function dynamicUi() {
     const targets = [
@@ -199,7 +237,8 @@
       "#reviewDrillAnswer", "#historyList .history-row.header > div",
       "#historyModeFilter option", "#historyResultFilter option", "#historySortOrder option",
       "#wordQuestionCount option", "#sentenceQuestionCount option", "#newsQuestionCount option",
-      "#selectedModeCard strong", "#selectedModeCard span"
+      "#selectedModeCard strong", "#selectedModeCard span",
+      "#dataSummary", "#newsDataSummary", "#weakWordCount"
     ];
     targets.forEach((selector) => document.querySelectorAll(selector).forEach(translateExact));
   }
@@ -224,6 +263,7 @@
     for (const node of document.querySelectorAll("#historyModeFilter option, #historyResultFilter option, #historySortOrder option")) translateExact(node);
     for (const node of document.querySelectorAll("#reviewBookScreen .review-note-status, #reviewBookList .review-book-remove")) translateExact(node);
     dynamicUi();
+    menuNotes();
     // Translate placeholders only. Never alter input values or actual quiz answers.
     const placeholders = [
       ["#answerInput", "Type Thai here"],
@@ -279,6 +319,9 @@
       '<div><strong>📰 News reading</strong><span>Practice with Thai news adapted into learning materials using an AI-supported pipeline.</span></div>' +
       '<div><strong>🍣 Review notebook</strong><span>Save missed words and write your own memory cues.</span></div>' +
       '<div><strong>🐼 Panda Review Drill</strong><span>Review up to three saved words. Remove words you know; keep words to practice again.</span></div>' +
+      '<div><strong>🦜 Speak Thai</strong><span>Read sentences aloud, then rephrase them to build speaking fluency.</span></div>' +
+      '<div><strong>💬 Chat with Mali</strong><span>Practice real conversation with an AI Thai partner (via a Supabase Edge Function), with dictionary-based readings.</span></div>' +
+      '<div><strong>📝 Proficiency test practice</strong><span>Original questions in the style of the Thai Language Proficiency Test (Grade 4): vocabulary, dialogue and word order.</span></div>' +
       '<div><strong>📊 Progress tracking</strong><span>View answer history, accuracy, focus words, and export your learning data.</span></div>' +
       '</div>' +
       '<p class="interface-disclaimer">This English setting translates the interface and feature descriptions. Japanese translations remain part of the learning exercises because the app is designed for Japanese learners of Thai.</p>' +
