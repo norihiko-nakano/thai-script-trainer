@@ -1,4 +1,4 @@
-# Thai Vocabulary Trainer 変更履歴 — Ver0.0〜Ver12.5
+# Thai Vocabulary Trainer 変更履歴 — Ver0.0〜Ver12.6
 
 最終整理日：2026-11-13（日本時間）
 
@@ -535,6 +535,12 @@ Ver10.0で、マリとタイ語でチャットする「会話💬🌺」モー�
 
 - **確認日・変更日：** 2026-11-30
 - **変更内容：** ร้านยา（薬局）の読みを「ローンヤー」から「ラーンヤー」に修正（questions.json・data/level3_words.json・data/allowed_vocab.json）。復習帳に保存済みの古い読みも、開いたときに直す。Supabaseの辞書を直すSQL（`sql/fix_ver12_5_reading_raanyaa.sql`）を追加。
+- **確認状況：** Edge Functionの変更なし。
+
+### Ver12.6
+
+- **確認日・変更日：** 2026-12-03
+- **変更内容：** 4級問題に新しい問題を追加（大問1 8問・大問2 5問・大問3 4問）。合計 62問。新しい問題の単語を Level 4 として辞書に登録するSQL（`sql/add_ver12_6_level4_words.sql`）も追加。Supabase SQL Editor で実行する。
 - **確認状況：** Edge Functionの変更なし。
 
 ## 復元に使った資料
