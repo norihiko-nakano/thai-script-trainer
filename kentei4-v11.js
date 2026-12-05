@@ -1,4 +1,4 @@
-/* Thai Vocabulary Trainer Ver11.5: 4級問題モード📝🦏
+/* Thai Vocabulary Trainer Ver12.9: 4級問題モード📝🦏
  *
  * Practice in the style of 実用タイ語検定 4級: Thai script only, no readings while answering.
  *   大問1 語彙の穴埋め / 大問2 会話の応答 / 大問3 語順の並べ替え : kentei4_questions.json (original questions)
@@ -9,7 +9,7 @@
 (function () {
   "use strict";
 
-  const DATA_URL = "kentei4_questions.json?v=12.7";
+  const DATA_URL = "kentei4_questions.json?v=12.9";
   const STATS_KEY = "thaiTrainerKentei4V11";
   const SETTINGS_KEY = "thaiTrainerKentei4SettingsV11";
   const MEMO_KEY = "thaiTrainerKentei4MemoV11"; // old saved romanization memos; no longer used, removed on load
@@ -31,7 +31,7 @@
     return a;
   };
 
-  const k4 = { tokens: [], sel: null, data: null, items: [], index: 0, answers: [], timer: null, deadline: 0, picked: [], answered: false, running: false };
+  const k4 = { tokens: [], sel: null, data: null, items: [], index: 0, answers: [], timer: null, deadline: 0, picked: [], choice: null, answered: false, running: false };
 
   // ---------- Data ----------
   async function loadData() {
@@ -135,7 +135,7 @@
   try { localStorage.removeItem(MEMO_KEY); } catch (_) { /* ignore */ }
   // plain = true for answer options: the Thai word is plain text (tapping it picks the option),
   // only the memo box below it takes input.
-  function wordBoxes(text, plain = false) {
+  function wordBoxes(text, plain = false, withMeaning = plain) {
     const api = window.__tvtChat;
     if (!api || typeof api.tokenize !== "function") return esc(text);
     return api.tokenize(text).map(t => {
@@ -151,8 +151,22 @@
         `<input class="k4-memo" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" lang="en" ` +
         `data-thai="${esc(t.text)}" placeholder="読み" title="読みをアルファベットでメモ（採点なし）" ` +
         `size="${Math.max(3, Math.min(12, t.text.length + 1))}">` +
-        `<small class="k4-w-rd">${esc(reading || "（辞書に読みなし）")}</small></span>`;
+        `<small class="k4-w-rd">${esc(reading || "（辞書に読みなし）")}</small>` +
+        (withMeaning && t.info?.japanese ? `<small class="k4-w-mean">${esc(t.info.japanese)}</small>` : "") + `</span>`;
     }).join("");
+  }
+
+  // 問題文の（　）は、答えた後に正解の語・文へ差し替える（Ver12.8〜）。
+  function blankBoxes(text) {
+    return String(text).split("（　）").map(part => (part ? wordBoxes(part) : ""))
+      .join('<span class="k4-blank">（　）</span>');
+  }
+  function fillBlank(item) {
+    if (item.section !== "vocab" && item.section !== "dialogue") return;
+    q("k4Prompt").querySelectorAll(".k4-blank").forEach(el => {
+      el.innerHTML = wordBoxes(item.options[item.answer], false, true);
+      el.classList.add("filled");
+    });
   }
 
   const HINT_HTML = `<div class="k4-hint" id="k4Hint">👆 単語をタップすると読み、もう一度タップで意味が出ます（マリの会話と同じ）</div>`;
@@ -205,12 +219,12 @@
   function promptHtml(item) {
     const s = item.src;
     if (item.section === "vocab") {
-      return `<p class="k4-instr">（　）に入る最も適切な語を選びなさい。単語の下に読みをメモできます✏️</p><div class="k4-words">${wordBoxes(s.thai)}</div>${HINT_HTML}`;
+      return `<p class="k4-instr">（　）に入る最も適切な語を選びなさい。単語の下に読みをメモできます✏️</p><div class="k4-words">${blankBoxes(s.thai)}</div>${HINT_HTML}`;
     }
     if (item.section === "dialogue") {
       return `<p class="k4-instr">会話が自然になるように、（　）に入る文を選びなさい。</p>
-        <div class="k4-words"><span class="k4-who">A：</span>${wordBoxes(s.a)}</div>
-        <div class="k4-words"><span class="k4-who">B：</span>${wordBoxes(s.b)}</div>${HINT_HTML}`;
+        <div class="k4-words"><span class="k4-who">A：</span>${blankBoxes(s.a)}</div>
+        <div class="k4-words"><span class="k4-who">B：</span>${blankBoxes(s.b)}</div>${HINT_HTML}`;
     }
     if (item.section === "order") {
       return `<p class="k4-instr">日本語の意味になるように、単語を正しい順に並べなさい。</p><p class="k4-ja">${esc(s.japanese)}</p>`;
@@ -223,6 +237,7 @@
     const info = sectionInfo(item.section);
     k4.answered = false;
     k4.picked = [];
+    k4.choice = null;
     state.questionStartedAt = Date.now();
     q("k4Progress").textContent = `${k4.index + 1} / ${k4.items.length}問`;
     q("k4Section").textContent = `${info.icon} ${info.title}`;
@@ -238,6 +253,8 @@
     box.replaceChildren();
     box.classList.remove("k4-revealed");
     q("k4OrderTools").classList.toggle("hidden", item.kind !== "order");
+    q("k4Submit").classList.toggle("hidden", item.kind !== "choice");
+    q("k4Submit").disabled = true;
     document.querySelectorAll(".k4-order-only").forEach(b => b.classList.toggle("hidden", item.kind !== "order"));
     if (item.kind === "choice") {
       item.options.forEach((text, i) => {
@@ -246,7 +263,7 @@
           b.type = "button";
           b.className = "k4-option";
           b.innerHTML = `<span class="k4-num">${i + 1}</span><span>${esc(text)}</span>`;
-          b.addEventListener("click", () => answerChoice(i));
+          b.addEventListener("click", () => pickChoice(i));
           box.append(b);
           return;
         }
@@ -258,13 +275,14 @@
         b.innerHTML = `<span class="k4-num">${i + 1}</span><span class="k4-words k4-opt-words">${wordBoxes(text, true)}</span>`;
         b.addEventListener("click", event => {
           if (event.target.closest && event.target.closest(".k4-memo")) return;
-          answerChoice(i);
+          pickChoice(i);
         });
         b.addEventListener("keydown", event => {
           if (event.target !== b || (event.key !== "Enter" && event.key !== " ")) return;
           event.preventDefault();
           event.stopPropagation();
-          answerChoice(i);
+          if (event.repeat) return;
+          if (event.key === "Enter" && k4.choice === i) submitChoice(); else pickChoice(i);
         });
         box.append(b);
       });
@@ -317,6 +335,7 @@
       body = `<p>正解：<b lang="th">${item.answer + 1}. ${esc(item.options[item.answer])}</b></p>
         <p>${esc(s.japanese)}</p><p class="muted">💡 ${esc(s.explain)}</p>`;
     }
+    fillBlank(item);
     q("k4Prompt").classList.add("k4-revealed");
     q("k4Options").classList.add("k4-revealed");
     document.querySelectorAll("#k4Prompt .k4-memo, #k4Options .k4-memo").forEach(i => { i.readOnly = true; });
@@ -337,14 +356,31 @@
     }
   }
 
+  // 選ぶだけでは答えにならない。「提出する」を押して初めて採点する（Ver12.9〜）。
+  function pickChoice(i) {
+    if (k4.answered) return;
+    k4.choice = i;
+    [...q("k4Options").children].forEach((b, j) => {
+      b.classList.toggle("picked", j === i);
+      b.setAttribute("aria-pressed", String(j === i));
+    });
+    q("k4Submit").disabled = false;
+  }
+  function submitChoice() {
+    if (k4.choice !== null) answerChoice(k4.choice);
+  }
+
   function answerChoice(i) {
     if (k4.answered) return;
     const item = k4.items[k4.index];
     k4.answered = true;
+    q("k4Submit").classList.add("hidden");
     const ok = i === item.answer;
     [...q("k4Options").children].forEach((b, j) => {
       if (b.tagName === "BUTTON") b.disabled = true;
       b.classList.add("done");
+      b.classList.remove("picked");
+      b.removeAttribute("aria-pressed");
       b.removeAttribute("tabindex");
       b.classList.toggle("right", j === item.answer);
       b.classList.toggle("wrong", j === i && !ok);
@@ -375,6 +411,12 @@
     q("k4Timer").classList.toggle("hurry", left <= 60);
     if (left <= 0) {
       stopTimer();
+      // 選んだまま未提出の問題は、その選択で採点する。
+      const item = k4.items[k4.index];
+      if (!k4.answered && item && item.kind === "choice" && k4.choice !== null) {
+        k4.answered = true;
+        record(item, k4.choice === item.answer, item.options[k4.choice]);
+      }
       window.alert("時間切れじゃ！ ⏰ ここまでで採点します。");
       finish();
     }
@@ -562,6 +604,11 @@
     .k4-memo:focus{outline:2px solid #e0a46f;border-style:solid;background:#fff}
     .k4-w-rd{display:none;font-size:.78rem;color:var(--success);max-width:9em;text-align:center;line-height:1.2}
     .k4-revealed .k4-w-rd{display:block}
+    .k4-w-mean{display:none;font-size:.78rem;color:var(--muted);max-width:9em;text-align:center;line-height:1.25}
+    .k4-revealed .k4-w-mean{display:block}
+    .k4-blank{font:400 1.45rem/1.5 Tahoma,"Noto Sans Thai",sans-serif;align-self:flex-start;padding-top:4px}
+    .k4-blank.filled{display:inline-flex;flex-wrap:wrap;align-items:flex-start;gap:6px 4px;padding:4px 6px;border-radius:12px;border:2px solid var(--success);background:var(--success-bg)}
+    .k4-blank.filled .k4-memo{display:none}
     .k4-revealed .k4-memo{background:#f6f1ea}
     .k4-options{display:grid;gap:8px;margin:12px 0}
     .k4-option{display:flex;gap:10px;align-items:center;text-align:left;font:1.15rem/1.5 Tahoma,"Noto Sans Thai",sans-serif;padding:12px 14px;border-radius:14px;border:1px solid var(--border);background:#fff;cursor:pointer}
@@ -572,6 +619,8 @@
     .k4-w-plain{font-size:1.6rem;border-bottom:0;cursor:pointer;padding:0 2px}
     .k4-opt-words .k4-w-sep{font-size:1.6rem}
     .k4-option.done{cursor:default}
+    .k4-option.picked:not(.done),.k4-option.picked:not(.done):hover{border-color:#3b82f6;background:#eff6ff;box-shadow:0 0 0 2px #3b82f6}
+    #k4Submit:disabled{opacity:.45;cursor:default}
     .k4-option:focus-visible{outline:3px solid #e0a46f;outline-offset:2px}
     .k4-option:not(:disabled):not(.done):hover{border-color:#c98d5c;background:#fffaf3}
     .k4-option.right{border-color:var(--success);background:var(--success-bg)}
@@ -652,6 +701,7 @@
           <div id="k4OrderLine" class="k4-order-line" lang="th"></div>
         </div>
         <div id="k4Options" class="k4-options"></div>
+        <button id="k4Submit" class="k4-start hidden" type="button" style="width:100%;margin-bottom:8px">提出する ✅</button>
         <div class="k4-tools">
           <button id="k4OrderUndo" class="small-button k4-order-only" type="button">↩ 1つ戻す</button>
           <button id="k4OrderCheck" class="small-button k4-order-only" type="button">答え合わせ ✅</button>
@@ -704,6 +754,7 @@
       if (b) tapWord(b);
     });
     q("k4Next").addEventListener("click", next);
+    q("k4Submit").addEventListener("click", submitChoice);
     q("k4OrderCheck").addEventListener("click", checkOrder);
     q("k4OrderUndo").addEventListener("click", () => {
       if (k4.answered) return;
@@ -728,7 +779,12 @@
         return;
       }
       if (event.key === "Enter" && k4.answered) { event.preventDefault(); next(); return; }
-      if (item.kind === "choice" && !k4.answered && /^[1-4]$/.test(event.key)) answerChoice(Number(event.key) - 1);
+      if (item.kind !== "choice" || k4.answered) return;
+      if (/^[1-4]$/.test(event.key)) pickChoice(Number(event.key) - 1);
+      else if (event.key === "Enter" && !event.repeat && !event.target.closest?.("button,input,select,a")) {
+        event.preventDefault();
+        submitChoice();
+      }
     });
   });
 
