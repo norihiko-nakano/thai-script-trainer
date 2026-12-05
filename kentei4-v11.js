@@ -9,7 +9,7 @@
 (function () {
   "use strict";
 
-  const DATA_URL = "kentei4_questions.json?v=12.6";
+  const DATA_URL = "kentei4_questions.json?v=12.7";
   const STATS_KEY = "thaiTrainerKentei4V11";
   const SETTINGS_KEY = "thaiTrainerKentei4SettingsV11";
   const MEMO_KEY = "thaiTrainerKentei4MemoV11"; // old saved romanization memos; no longer used, removed on load
